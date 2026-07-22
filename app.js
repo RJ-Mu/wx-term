@@ -53,11 +53,21 @@
   }
 
   /* ---------- msg strip (info / warn / err) ---------- */
+  var msgTimer = null;
   function msg(text, level) {
     var el = $("msg");
+    if (msgTimer) { clearTimeout(msgTimer); msgTimer = null; }
     if (!text) { el.className = "msg-strip"; el.textContent = ""; return; }
     el.textContent = "> " + text;
     el.className = "msg-strip on " + (level || "info");
+    // info fades quickly, warnings a bit slower; errors stay until replaced.
+    // any message can also be tapped to dismiss (wired at startup).
+    var lvl = level || "info";
+    if (lvl === "info") {
+      msgTimer = setTimeout(function () { msg(""); }, 4000);
+    } else if (lvl === "warn") {
+      msgTimer = setTimeout(function () { msg(""); }, 7000);
+    }
   }
 
   /* ---------- storage ---------- */
@@ -293,10 +303,14 @@
         var isNow = isToday && hh === nowHour;
         var precip = h.precipitation[i] || 0;
         var prob = h.precipitation_probability[i];
+        var uv = h.uv_index ? h.uv_index[i] : null;
         rows +=
           "<tr" + (isNow ? ' class="now"' : "") + ">" +
           "<td>" + hh + ":00</td>" +
           "<td>" + Math.round(h.temperature_2m[i]) + "\u00B0</td>" +
+          (uv == null
+            ? '<td class="dim">\u2013</td>'
+            : '<td style="color:' + UV_COLORS[uvBand(uv)] + '">' + Math.round(uv) + "</td>") +
           '<td class="' + (precip > 0 ? "wet" : "") + '">' + (precip > 0 ? precip.toFixed(1) : "\u2013") + "</td>" +
           "<td>" + (prob == null ? "\u2013" : prob + "%") + "</td>" +
           "<td>" + Math.round(h.wind_speed_10m[i]) + "</td>" +
@@ -305,7 +319,7 @@
       });
       scroll.innerHTML =
         '<div class="hour-scroll"><table class="hour-table"><thead><tr>' +
-        "<th>HR</th><th>T\u00B0C</th><th>MM</th><th>P%</th><th>KMH</th><th>COND</th>" +
+        "<th>HR</th><th>T\u00B0C</th><th>UV</th><th>MM</th><th>P%</th><th>KMH</th><th>COND</th>" +
         "</tr></thead><tbody>" + rows + "</tbody></table></div>";
       day.appendChild(scroll);
       wrap.appendChild(day);
@@ -340,11 +354,11 @@
       if (v > peak) { peak = v; peakIdx = j - start; }
     }
 
-    var W = 700, H = 300;
-    var padL = 44, padR = 12, padT = 14, padB = 34;
+    var n = vals.length;
+    var W = 360, H = 300;
+    var padL = 34, padR = 10, padT = 14, padB = 30;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var yMax = Math.max(1, Math.ceil(peak * 1.15));
-    var n = vals.length;
 
     // P1 palette
     var FG = "#2fff66", DIM = "#169c3c", BRIGHT = "#9dffba";
@@ -360,8 +374,8 @@
       var yy = Y(yv);
       s += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy +
         '" stroke="' + DIM + '" stroke-width="1" ' + (g > 0 ? 'stroke-dasharray="2,4"' : "") + "/>";
-      s += '<text x="' + (padL - 6) + '" y="' + (yy + 4) + '" fill="' + DIM +
-        '" font-size="11" text-anchor="end" font-family="monospace">' + yv.toFixed(1) + "</text>";
+      s += '<text x="' + (padL - 6) + '" y="' + (yy + 5) + '" fill="' + DIM +
+        '" font-size="14" text-anchor="end" font-family="monospace">' + yv.toFixed(1) + "</text>";
     }
 
     var TICK = { 3: 1, 8: 1, 24: 3, 48: 6 };
@@ -373,8 +387,8 @@
       }
       var every = TICK[state.range] || 6;
       if (k % every === 0) {
-        s += '<text x="' + X(k) + '" y="' + (H - padB + 16) + '" fill="' + DIM +
-          '" font-size="11" text-anchor="middle" font-family="monospace">' + hh + "H</text>";
+        s += '<text x="' + X(k) + '" y="' + (H - padB + 18) + '" fill="' + DIM +
+          '" font-size="14" text-anchor="middle" font-family="monospace">' + hh + "H</text>";
       }
     }
 
@@ -388,7 +402,7 @@
       }
       area += " L " + X(n - 1) + " " + Y(0) + " Z";
       s += '<path d="' + area + '" fill="rgba(47,255,102,.13)"/>';
-      s += '<path d="' + line + '" fill="none" stroke="' + FG + '" stroke-width="2" ' +
+      s += '<path d="' + line + '" fill="none" stroke="' + FG + '" stroke-width="2.5" ' +
         'style="filter: drop-shadow(0 0 4px rgba(47,255,102,.7))"/>';
     }
 
@@ -396,8 +410,6 @@
       s += '<circle cx="' + X(peakIdx) + '" cy="' + Y(peak) + '" r="3.5" fill="' + BRIGHT + '"/>';
     }
 
-    s += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 4) + '" fill="' + DIM +
-      '" font-size="10" text-anchor="middle" font-family="monospace" letter-spacing="2">TIME \u2192</text>';
     s += "</svg>";
     box.innerHTML = s;
 
@@ -547,7 +559,7 @@
     }
     var n = vals.length;
 
-    var W = 700, H = 300, padL = 34, padR = 12, padT = 14, padB = 34;
+    var W = 360, H = 300, padL = 22, padR = 10, padT = 14, padB = 30;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var yMax = Math.max(3, Math.ceil(peak) + 1);
     var DIM = "#169c3c";
@@ -564,8 +576,8 @@
       s += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy +
         '" stroke="' + col + '" stroke-width="1" opacity="' + (t === 0 ? 0.6 : 0.45) + '" ' +
         (t > 0 ? 'stroke-dasharray="2,4"' : "") + "/>";
-      s += '<text x="' + (padL - 6) + '" y="' + (yy + 4) + '" fill="' + col +
-        '" font-size="11" text-anchor="end" font-family="monospace">' + t + "</text>";
+      s += '<text x="' + (padL - 5) + '" y="' + (yy + 5) + '" fill="' + col +
+        '" font-size="14" text-anchor="end" font-family="monospace">' + t + "</text>";
     });
 
     // x labels + day boundaries
@@ -578,8 +590,8 @@
       }
       if (k % TICK === 0) {
         var lab = state.uvRange > 48 ? labels[k].slice(8, 10) + "/" + labels[k].slice(5, 7) : hh + "H";
-        s += '<text x="' + X(k) + '" y="' + (H - padB + 16) + '" fill="' + DIM +
-          '" font-size="11" text-anchor="middle" font-family="monospace">' + lab + "</text>";
+        s += '<text x="' + X(k) + '" y="' + (H - padB + 18) + '" fill="' + DIM +
+          '" font-size="14" text-anchor="middle" font-family="monospace">' + lab + "</text>";
       }
     }
 
@@ -602,7 +614,7 @@
           var x0 = xA + (xB - xA) * t0, y0 = Y(vA + (vB - vA) * t0);
           var x1 = xA + (xB - xA) * t1, y1 = Y(vA + (vB - vA) * t1);
           s += '<line x1="' + x0.toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + x1.toFixed(1) +
-            '" y2="' + y1.toFixed(1) + '" stroke="' + col + '" stroke-width="2.5" stroke-linecap="round"/>';
+            '" y2="' + y1.toFixed(1) + '" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/>';
         }
       }
       s += "</g>";
@@ -640,6 +652,7 @@
       $("tab-" + p).classList.toggle("on", which === p);
     });
   }
+  $("msg").addEventListener("click", function () { msg(""); });
   $("tab-forecast").addEventListener("click", function () { showPage("forecast"); });
   $("tab-rain").addEventListener("click", function () { showPage("rain"); });
   $("tab-uv").addEventListener("click", function () { showPage("uv"); });
@@ -665,6 +678,8 @@
       renderUV();
     });
   });
+
+  $("msg").addEventListener("click", function () { msg(""); });
 
   /* ---------- boot ---------- */
   var saved = loadLoc();

@@ -302,18 +302,18 @@ main.scroll {
   font-weight: 400;
   text-align: right;
   text-transform: uppercase;
-  letter-spacing: .06em;
-  padding: 2px 8px 5px;
+  letter-spacing: .04em;
+  padding: 2px 5px 5px;
   border-bottom: 1px solid var(--fg-dim);
   white-space: nowrap;
 }
 .hour-table thead th:first-child,
-.hour-table tbody td:first-child { text-align: left; padding-left: 20px; }
+.hour-table tbody td:first-child { text-align: left; padding-left: 12px; padding-right: 4px; }
 .hour-table thead th:last-child,
 .hour-table tbody td:last-child { text-align: left; }
 .hour-table tbody td {
   text-align: right;
-  padding: 3px 8px;
+  padding: 3px 5px;
   color: var(--fg-dim);
   text-transform: uppercase;
   white-space: nowrap;
@@ -326,6 +326,7 @@ main.scroll {
 /* --- msg strip --- */
 .msg-strip {
   flex: 0 0 auto;
+  cursor: pointer;
   background: var(--bg);
   border-top: 1px solid var(--fg-dim);
   padding: 9px 6px;
