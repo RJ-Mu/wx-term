@@ -1,12 +1,12 @@
 {
-  "name": "WX-TERM",
-  "short_name": "WX-TERM",
+  "name": "WX",
+  "short_name": "WX",
   "description": "Terminal-style hourly weather forecast",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1206",
-  "theme_color": "#0b1206",
+  "background_color": "#050a05",
+  "theme_color": "#050a05",
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
