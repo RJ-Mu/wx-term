@@ -9,6 +9,7 @@
     data: null,
     fetchedAt: null,
     range: 24,
+    uvRange: 24,
     pollen: null
   };
 
@@ -96,13 +97,13 @@
   }
 
   /* ---------- fetch ---------- */
-  function fetchForecast() {
+  function fetchForecast(okText, okLevel) {
     if (!state.loc) return;
     msg("FETCHING FORECAST...", "info");
     var url = "https://api.open-meteo.com/v1/forecast" +
       "?latitude=" + state.loc.lat +
       "&longitude=" + state.loc.lon +
-      "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m" +
+      "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,uv_index" +
       "&forecast_days=14&timezone=auto";
     fetch(url)
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -110,7 +111,7 @@
         state.data = json;
         state.fetchedAt = new Date().toISOString();
         saveCache();
-        msg("");
+        if (okText) msg(okText, okLevel || "info"); else msg("");
         renderAll();
         fetchPollen();
       })
@@ -127,6 +128,23 @@
           msg("FETCH FAILED: " + err.message + " \u2014 CHECK CONNECTION", "err");
         }
       });
+  }
+
+  function reverseGeocode(lat, lon) {
+    var url = "https://api.bigdatacloud.net/data/reverse-geocode-client" +
+      "?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=en";
+    fetch(url)
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var name = j.city || j.locality || j.principalSubdivision || j.countryName;
+        if (name) {
+          state.loc.name = String(name).toUpperCase();
+          saveLoc();
+          renderLocLine();
+          msg("LOCATED: " + state.loc.name, "info");
+        }
+      })
+      .catch(function () { /* keep CURRENT POSITION + coords */ });
   }
 
   function fetchPollen() {
@@ -152,10 +170,12 @@
     msg("REQUESTING POSITION...", "info");
     navigator.geolocation.getCurrentPosition(
       function (pos) {
-        state.loc = { name: "CURRENT POSITION", lat: pos.coords.latitude, lon: pos.coords.longitude };
+        var la = pos.coords.latitude, lo = pos.coords.longitude;
+        state.loc = { name: "CURRENT POSITION", lat: la, lon: lo };
         saveLoc();
         renderLocLine();
         fetchForecast();
+        reverseGeocode(la, lo);
       },
       function (err) {
         var reason = GEO_ERR[err.code] || ("ERROR " + err.code);
@@ -163,13 +183,12 @@
         if (saved) {
           state.loc = saved;
           renderLocLine();
-          msg("POSITION FAILED (" + reason + ") \u2014 USING SAVED LOCATION", "warn");
-          fetchForecast();
+          fetchForecast("LOCATE FAILED (" + reason + ") \u2014 KEPT SAVED LOCATION", "warn");
         } else {
-          msg("POSITION FAILED (" + reason + ") \u2014 NO SAVED LOCATION, USE SEARCH", "warn");
+          msg("LOCATE FAILED (" + reason + ") \u2014 NO SAVED LOCATION, USE SEARCH", "warn");
         }
       },
-      { timeout: 10000, maximumAge: 600000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
 
@@ -494,22 +513,136 @@
       '<div class="pollen-note">GRAINS/M\u00B3 \u00B7 CURRENT HOUR \u00B7 BANDS APPROXIMATE, NOT MEDICAL ADVICE</div>';
   }
 
+  /* ---------- uv page ---------- */
+  var UV_THRESH = [3, 6, 8, 11];
+  var UV_COLORS = ["#169c3c", "#2fff66", "#ffd23c", "#ff5c4d", "#c77dff"];
+  var UV_NAMES = ["LOW", "MODERATE", "HIGH", "VERY HIGH", "EXTREME"];
+  function uvBand(v) { if (v < 3) return 0; if (v < 6) return 1; if (v < 8) return 2; if (v < 11) return 3; return 4; }
+
+  function renderUV() {
+    var box = $("uv-chart");
+    var totalEl = $("uv-total");
+    box.innerHTML = "";
+    totalEl.textContent = "";
+    if (!state.data || !state.data.hourly) return;
+    var h = state.data.hourly;
+    if (!h.uv_index) { totalEl.innerHTML = "UV DATA PENDING \u2014 REFRESH WHILE ONLINE"; return; }
+
+    var times = h.time;
+    var now = new Date();
+    var startKey = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" +
+      pad(now.getDate()) + "T" + pad(now.getHours());
+    var start = 0;
+    for (var i = 0; i < times.length; i++) {
+      if (times[i].slice(0, 13) >= startKey) { start = i; break; }
+    }
+    var end = Math.min(start + state.uvRange, times.length);
+
+    var vals = [], labels = [];
+    var peak = 0, peakIdx = -1;
+    for (var j = start; j < end; j++) {
+      var v = h.uv_index[j]; if (v == null) v = 0;
+      vals.push(v); labels.push(times[j]);
+      if (v > peak) { peak = v; peakIdx = j - start; }
+    }
+    var n = vals.length;
+
+    var W = 700, H = 300, padL = 34, padR = 12, padT = 14, padB = 34;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var yMax = Math.max(3, Math.ceil(peak) + 1);
+    var DIM = "#169c3c";
+    function X(i) { return padL + (n <= 1 ? 0 : (i / (n - 1)) * plotW); }
+    function Y(v) { return padT + plotH - (Math.min(v, yMax) / yMax) * plotH; }
+
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="UV index over time">';
+
+    // gridlines at 0 + each threshold within range, colored by the band they open
+    var glines = [0].concat(UV_THRESH.filter(function (t) { return t <= yMax; }));
+    glines.forEach(function (t) {
+      var yy = Y(t);
+      var col = t === 0 ? DIM : UV_COLORS[uvBand(t)];
+      s += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy +
+        '" stroke="' + col + '" stroke-width="1" opacity="' + (t === 0 ? 0.6 : 0.45) + '" ' +
+        (t > 0 ? 'stroke-dasharray="2,4"' : "") + "/>";
+      s += '<text x="' + (padL - 6) + '" y="' + (yy + 4) + '" fill="' + col +
+        '" font-size="11" text-anchor="end" font-family="monospace">' + t + "</text>";
+    });
+
+    // x labels + day boundaries
+    var TICK = state.uvRange <= 24 ? 3 : (state.uvRange <= 48 ? 6 : 24);
+    for (var k = 0; k < n; k++) {
+      var hh = labels[k].slice(11, 13);
+      if (hh === "00" && k > 0) {
+        s += '<line x1="' + X(k) + '" y1="' + padT + '" x2="' + X(k) + '" y2="' + (padT + plotH) +
+          '" stroke="' + DIM + '" stroke-width="1" opacity="0.5"/>';
+      }
+      if (k % TICK === 0) {
+        var lab = state.uvRange > 48 ? labels[k].slice(8, 10) + "/" + labels[k].slice(5, 7) : hh + "H";
+        s += '<text x="' + X(k) + '" y="' + (H - padB + 16) + '" fill="' + DIM +
+          '" font-size="11" text-anchor="middle" font-family="monospace">' + lab + "</text>";
+      }
+    }
+
+    // color-shifting line: split each hour-segment at threshold crossings
+    if (n > 1) {
+      s += '<g style="filter: drop-shadow(0 0 3px rgba(120,255,150,.35))">';
+      for (var m = 0; m < n - 1; m++) {
+        var vA = vals[m], vB = vals[m + 1], xA = X(m), xB = X(m + 1);
+        var ts = [0, 1];
+        UV_THRESH.forEach(function (th) {
+          if ((vA < th && vB > th) || (vA > th && vB < th)) {
+            var t = (th - vA) / (vB - vA);
+            if (t > 0 && t < 1) ts.push(t);
+          }
+        });
+        ts.sort(function (a, b) { return a - b; });
+        for (var q = 0; q < ts.length - 1; q++) {
+          var t0 = ts[q], t1 = ts[q + 1];
+          var col = UV_COLORS[uvBand(vA + (vB - vA) * ((t0 + t1) / 2))];
+          var x0 = xA + (xB - xA) * t0, y0 = Y(vA + (vB - vA) * t0);
+          var x1 = xA + (xB - xA) * t1, y1 = Y(vA + (vB - vA) * t1);
+          s += '<line x1="' + x0.toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + x1.toFixed(1) +
+            '" y2="' + y1.toFixed(1) + '" stroke="' + col + '" stroke-width="2.5" stroke-linecap="round"/>';
+        }
+      }
+      s += "</g>";
+    }
+
+    if (peak > 0 && peakIdx >= 0) {
+      s += '<circle cx="' + X(peakIdx).toFixed(1) + '" cy="' + Y(peak).toFixed(1) +
+        '" r="3.5" fill="' + UV_COLORS[uvBand(peak)] + '"/>';
+    }
+    s += "</svg>";
+    box.innerHTML = s;
+
+    if (peak < 1) {
+      totalEl.innerHTML = "UV MINIMAL FOR THIS PERIOD";
+    } else {
+      var pt = peakIdx >= 0 ? labels[peakIdx] : null;
+      totalEl.innerHTML = "PEAK UV <b>" + peak.toFixed(1) + "</b> (" + UV_NAMES[uvBand(peak)] + ")" +
+        (pt ? " AT " + pt.slice(8, 10) + "/" + pt.slice(5, 7) + " " + pt.slice(11, 16) : "") +
+        (peak >= 3 ? " \u00B7 PROTECTION ADVISED" : "");
+    }
+  }
+
   function renderAll() {
     renderLocLine();
     renderForecast();
     renderRain();
+    renderUV();
     renderPollen();
   }
 
   /* ---------- tabs + buttons ---------- */
   function showPage(which) {
-    ["forecast", "rain", "pollen"].forEach(function (p) {
+    ["forecast", "rain", "uv", "pollen"].forEach(function (p) {
       $("page-" + p).classList.toggle("on", which === p);
       $("tab-" + p).classList.toggle("on", which === p);
     });
   }
   $("tab-forecast").addEventListener("click", function () { showPage("forecast"); });
   $("tab-rain").addEventListener("click", function () { showPage("rain"); });
+  $("tab-uv").addEventListener("click", function () { showPage("uv"); });
   $("tab-pollen").addEventListener("click", function () { showPage("pollen"); });
   $("btn-locate").addEventListener("click", locate);
   $("btn-search").addEventListener("click", function () { toggleSearch(); });
@@ -521,6 +654,15 @@
       state.range = hrs;
       RANGES.forEach(function (h2) { $("rng-" + h2).classList.toggle("on", h2 === hrs); });
       renderRain();
+    });
+  });
+
+  var UV_RANGES = [24, 48, 168];
+  UV_RANGES.forEach(function (hrs) {
+    $("uvr-" + hrs).addEventListener("click", function () {
+      state.uvRange = hrs;
+      UV_RANGES.forEach(function (h2) { $("uvr-" + h2).classList.toggle("on", h2 === hrs); });
+      renderUV();
     });
   });
 

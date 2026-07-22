@@ -24,6 +24,8 @@ body {
   letter-spacing: .04em;
   text-shadow: var(--glow);
   animation: flicker 7s infinite;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* scanlines */
@@ -63,11 +65,19 @@ body::after {
 #app {
   max-width: 480px;         /* phone-first; caps + centers on desktop */
   margin: 0 auto;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
   padding-top: calc(16px + env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
+}
+.term-header, .search, .tabs { flex: 0 0 auto; }
+main.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* --- header --- */
@@ -154,10 +164,16 @@ body::after {
 /* nav tabs */
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 12px;
 }
-.tabs .term-btn { flex: 1; padding-left: 4px; padding-right: 4px; letter-spacing: .04em; }
+.tabs .term-btn {
+  flex: 1;
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: .72rem;
+  letter-spacing: .02em;
+}
 
 /* --- pollen page --- */
 .pollen-radar {
@@ -309,9 +325,7 @@ body::after {
 
 /* --- msg strip --- */
 .msg-strip {
-  margin-top: auto;
-  position: sticky;
-  bottom: 0;
+  flex: 0 0 auto;
   background: var(--bg);
   border-top: 1px solid var(--fg-dim);
   padding: 9px 6px;

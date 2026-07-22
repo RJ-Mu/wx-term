@@ -36,8 +36,11 @@
   <div class="tabs">
     <button class="term-btn on" id="tab-forecast">FORECAST</button>
     <button class="term-btn" id="tab-rain">RAIN</button>
+    <button class="term-btn" id="tab-uv">UV</button>
     <button class="term-btn" id="tab-pollen">POLLEN</button>
   </div>
+
+  <main class="scroll">
 
   <div class="page on" id="page-forecast">
     <div class="prompt" id="fc-prompt">&gt; 14-DAY FORECAST</div>
@@ -56,11 +59,24 @@
     <div class="rain-total" id="rain-total"></div>
   </div>
 
+  <div class="page" id="page-uv">
+    <div class="prompt">&gt; UV INDEX</div>
+    <div class="range-btns">
+      <button class="term-btn small on" id="uvr-24">24H</button>
+      <button class="term-btn small" id="uvr-48">48H</button>
+      <button class="term-btn small" id="uvr-168">7D</button>
+    </div>
+    <div class="rain-chart" id="uv-chart"></div>
+    <div class="rain-total" id="uv-total"></div>
+  </div>
+
   <div class="page" id="page-pollen">
     <div class="prompt">&gt; POLLEN RADAR</div>
     <div class="pollen-radar" id="pollen-radar"></div>
     <div class="pollen-list" id="pollen-list"></div>
   </div>
+
+  </main>
 
   <div class="msg-strip" id="msg"></div>
 
