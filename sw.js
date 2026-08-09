@@ -1,7 +1,9 @@
-var CACHE = "wx-v8";
+var CACHE = "wx-v9";
 var ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
-  "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./apple-touch-icon.png"
+  "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./apple-touch-icon.png",
+  "./manifest-lavender.webmanifest",
+  "./icon-192-lav.png", "./icon-512-lav.png", "./icon-512-maskable-lav.png", "./apple-touch-icon-lav.png"
 ];
 
 self.addEventListener("install", function (e) {

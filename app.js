@@ -114,8 +114,10 @@
   /* ---------- theme ---------- */
   var LS_THEME = "wx-theme";
   var THEMES = [
-    { id: "dark",  label: "TERMINAL GREEN", swatch: "#2fff66", bg: "#050a05" },
-    { id: "light", label: "LAVENDER PINK",  swatch: "#b8005a", bg: "#e6dcf7" }
+    { id: "dark",  label: "TERMINAL GREEN", swatch: "#2fff66", bg: "#050a05",
+      manifest: "./manifest.webmanifest", apple: "./apple-touch-icon.png", icon: "./icon-192.png" },
+    { id: "light", label: "LAVENDER PINK",  swatch: "#b8005a", bg: "#e6dcf7",
+      manifest: "./manifest-lavender.webmanifest", apple: "./apple-touch-icon-lav.png", icon: "./icon-192-lav.png" }
   ];
   function currentTheme() {
     try { return localStorage.getItem(LS_THEME) || "dark"; } catch (e) { return "dark"; }
@@ -127,6 +129,13 @@
     try { localStorage.setItem(LS_THEME, t.id); } catch (e) {}
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t.bg);
+    // point the manifest + icons at this theme's set. the browser tab icon
+    // updates now; an already-installed home-screen icon only changes on
+    // reinstall (Android may refresh it on its own later).
+    var lm = $("lnk-manifest"), la = $("lnk-apple"), li = $("lnk-icon");
+    if (lm) lm.setAttribute("href", t.manifest);
+    if (la) la.setAttribute("href", t.apple);
+    if (li) li.setAttribute("href", t.icon);
     renderSettings();
     // graphs bake colours into SVG, so redraw them on a theme change
     if (rerender) { renderForecast(); renderRain(); renderUV(); renderPollen(); }

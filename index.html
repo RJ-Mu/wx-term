@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#050a05">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest" id="lnk-manifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" id="lnk-apple">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" id="lnk-icon">
 <link rel="stylesheet" href="./styles.css">
 <script>
   /* set theme before first paint to avoid a flash of the wrong colours */
@@ -15,6 +15,9 @@
     if (t && t !== "dark") {
       document.documentElement.setAttribute("data-theme", t);
       document.querySelector('meta[name="theme-color"]').setAttribute("content", "#e6dcf7");
+      document.getElementById("lnk-manifest").setAttribute("href", "./manifest-lavender.webmanifest");
+      document.getElementById("lnk-apple").setAttribute("href", "./apple-touch-icon-lav.png");
+      document.getElementById("lnk-icon").setAttribute("href", "./icon-192-lav.png");
     }
   } catch (e) {}
 </script>
@@ -102,7 +105,7 @@
       <ul class="cat-list" id="flower-list"></ul>
       <div class="set-note">BURSTS OF PINK FLOWERS WHEN YOU TAP. LAVENDER THEME ONLY.</div>
     </div>
-    <div class="set-note">THEME IS SAVED ON THIS DEVICE ONLY</div>
+    <div class="set-note">THEME IS SAVED ON THIS DEVICE ONLY. THE APP ICON MATCHES THE THEME &mdash; TO CHANGE AN ALREADY-INSTALLED ICON, REMOVE WX FROM THE HOME SCREEN AND ADD IT AGAIN.</div>
   </div>
 
   </main>
