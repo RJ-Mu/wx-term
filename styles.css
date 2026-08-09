@@ -449,18 +449,22 @@ svg { width: 100%; height: auto; display: block; }
 }
 .rain-total b { color: var(--fg); font-weight: 400; }
 
-/* --- terminal scrollbars --- */
-.table-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
-.table-scroll::-webkit-scrollbar-track {
-  background: var(--bg);
-  border-left: 1px solid var(--fg-dim);
-  border-top: 1px solid var(--fg-dim);
-}
-.table-scroll::-webkit-scrollbar-thumb {
+/* --- terminal scrollbars (must match the classes actually used) --- */
+.hour-scroll::-webkit-scrollbar,
+main.scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.hour-scroll::-webkit-scrollbar-track,
+main.scroll::-webkit-scrollbar-track { background: var(--bg); }
+.hour-scroll::-webkit-scrollbar-thumb,
+main.scroll::-webkit-scrollbar-thumb {
   background: var(--fg-dim);
-  border: 1px solid var(--bg);
-  box-shadow: inset 0 0 3px rgba(var(--accent-rgb), .5);
+  border: 2px solid var(--bg);
+  border-radius: 0;
 }
-.table-scroll::-webkit-scrollbar-thumb:hover { background: var(--fg); }
-.table-scroll::-webkit-scrollbar-corner { background: var(--bg); }
-.table-scroll { scrollbar-width: thin; scrollbar-color: var(--fg-dim) var(--bg); }
+.hour-scroll::-webkit-scrollbar-thumb:hover,
+main.scroll::-webkit-scrollbar-thumb:hover { background: var(--fg); }
+.hour-scroll::-webkit-scrollbar-corner,
+main.scroll::-webkit-scrollbar-corner { background: var(--bg); }
+.hour-scroll, main.scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-dim) var(--bg);
+}
