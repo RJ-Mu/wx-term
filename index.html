@@ -14,7 +14,7 @@
     var t = localStorage.getItem("wx-theme");
     if (t && t !== "dark") {
       document.documentElement.setAttribute("data-theme", t);
-      document.querySelector('meta[name="theme-color"]').setAttribute("content", "#efe9fa");
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", "#e6dcf7");
     }
   } catch (e) {}
 </script>
@@ -97,6 +97,11 @@
     <div class="prompt">&gt; SETTINGS</div>
     <div class="set-label">THEME</div>
     <ul class="cat-list" id="theme-list"></ul>
+    <div class="set-block" id="flower-block" hidden>
+      <div class="set-label">FLOWERS</div>
+      <ul class="cat-list" id="flower-list"></ul>
+      <div class="set-note">BURSTS OF PINK FLOWERS WHEN YOU TAP. LAVENDER THEME ONLY.</div>
+    </div>
     <div class="set-note">THEME IS SAVED ON THIS DEVICE ONLY</div>
   </div>
 

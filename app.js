@@ -115,7 +115,7 @@
   var LS_THEME = "wx-theme";
   var THEMES = [
     { id: "dark",  label: "TERMINAL GREEN", swatch: "#2fff66", bg: "#050a05" },
-    { id: "light", label: "LAVENDER PINK",  swatch: "#c1005f", bg: "#efe9fa" }
+    { id: "light", label: "LAVENDER PINK",  swatch: "#b8005a", bg: "#e6dcf7" }
   ];
   function currentTheme() {
     try { return localStorage.getItem(LS_THEME) || "dark"; } catch (e) { return "dark"; }
@@ -127,11 +127,11 @@
     try { localStorage.setItem(LS_THEME, t.id); } catch (e) {}
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t.bg);
-    renderThemeList();
+    renderSettings();
     // graphs bake colours into SVG, so redraw them on a theme change
     if (rerender) { renderForecast(); renderRain(); renderUV(); renderPollen(); }
   }
-  function renderThemeList() {
+  function renderSettings() {
     var el = $("theme-list");
     if (!el) return;
     var cur = currentTheme();
@@ -145,6 +145,76 @@
       li.addEventListener("click", function () { applyTheme(t.id, true); });
       el.appendChild(li);
     });
+
+    // flowers: lavender only
+    var block = $("flower-block");
+    var list = $("flower-list");
+    if (!block || !list) return;
+    if (cur !== "light") { block.hidden = true; return; }
+    block.hidden = false;
+    var on = flowersOn();
+    list.innerHTML = "";
+    [["ON", true], ["OFF", false]].forEach(function (opt) {
+      var li = document.createElement("li");
+      li.className = "cat-item" + (on === opt[1] ? " sel" : "");
+      li.innerHTML = '<span class="dname">FLOWERS ' + opt[0] + "</span>" +
+        (on === opt[1] ? '<span class="tick">[ACTIVE]</span>' : "");
+      li.addEventListener("click", function () { setFlowers(opt[1]); });
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- flowers (lavender theme only) ---------- */
+  var LS_FLOWERS = "wx-flowers";
+  var PETALS = ["#ff4fa3", "#ff85c0", "#e0308a", "#ffa9d4", "#ff6fb5", "#d81b7a"];
+  function flowersOn() {
+    try { return localStorage.getItem(LS_FLOWERS) === "1"; } catch (e) { return false; }
+  }
+  function setFlowers(on) {
+    try { localStorage.setItem(LS_FLOWERS, on ? "1" : "0"); } catch (e) {}
+    renderSettings();
+  }
+  function flowerSVG(petal, core) {
+    var p = "";
+    for (var i = 0; i < 5; i++) {
+      p += '<ellipse cx="12" cy="6.6" rx="3.1" ry="5" fill="' + petal +
+        '" transform="rotate(' + (i * 72) + ' 12 12)"/>';
+    }
+    return '<svg viewBox="0 0 24 24" width="100%" height="100%">' + p +
+      '<circle cx="12" cy="12" r="2.4" fill="' + core + '"/></svg>';
+  }
+  function spawnFlower(x, y, i, n) {
+    var size = 12 + Math.random() * 15;
+    var el = document.createElement("div");
+    el.className = "flower";
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    el.style.left = (x - size / 2) + "px";
+    el.style.top = (y - size / 2) + "px";
+    el.innerHTML = flowerSVG(PETALS[i % PETALS.length], "#fff2b2");
+    document.body.appendChild(el);
+
+    var ang = (Math.PI * 2 * i / n) + (Math.random() - 0.5) * 0.7;
+    var dist = 40 + Math.random() * 75;
+    var dx = Math.cos(ang) * dist;
+    var dy = Math.sin(ang) * dist + 26;          // slight downward drift
+    var rot = (Math.random() - 0.5) * 520;
+    var dur = 750 + Math.random() * 550;
+    var done = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+
+    if (el.animate) {
+      el.animate([
+        { transform: "translate(0,0) scale(.35) rotate(0deg)", opacity: 1 },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(1) rotate(" + rot + "deg)", opacity: 0 }
+      ], { duration: dur, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = done;
+    }
+    setTimeout(done, dur + 400);                  // safety net
+  }
+  function flowerBurst(x, y) {
+    if (currentTheme() !== "light" || !flowersOn()) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var n = 11;
+    for (var i = 0; i < n; i++) spawnFlower(x, y, i, n);
   }
 
   /* ---------- header ---------- */
@@ -749,8 +819,21 @@
 
   $("msg").addEventListener("click", function () { msg(""); });
 
+  /* flower bursts on taps (no-op unless lavender + flowers on) */
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest(".term-btn, .cat-item") : null;
+    if (!t) return;
+    var x = e.clientX, y = e.clientY;
+    if (!x && !y) {                     // keyboard activation has no coords
+      var r = t.getBoundingClientRect();
+      x = r.left + r.width / 2;
+      y = r.top + r.height / 2;
+    }
+    flowerBurst(x, y);
+  });
+
   /* ---------- boot ---------- */
-  renderThemeList();
+  renderSettings();
   var saved = loadLoc();
   if (saved) {
     state.loc = saved;

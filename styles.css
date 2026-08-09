@@ -14,24 +14,27 @@
   --band-3: #ffd23c;
   --band-4: #ff5c4d;
   --band-5: #c77dff;
+  --line: rgba(47, 255, 102, .22);
   --crt: 1;            /* 1 = scanlines/vignette/glow on */
 }
 
 /* --- light theme: pastel lavender, deep pink ink (all text >= WCAG AA) --- */
 html[data-theme="light"] {
-  --bg: #efe9fa;
-  --fg: #c1005f;
-  --fg-dim: #9b4a79;
-  --fg-bright: #8a0049;
-  --warn: #9a5b00;
-  --err: #c0261f;
-  --accent-rgb: 193, 0, 95;
+  --bg: #e6dcf7;
+  --fg: #b8005a;
+  --fg-dim: #8d4470;
+  --fg-bright: #7d0042;
+  --warn: #984400;
+  --err: #c2101a;
+  --accent-rgb: 184, 0, 90;
   --glow: none;
-  --band-1: #9b4a79;
-  --band-2: #c1005f;
-  --band-3: #9a5b00;
-  --band-4: #c0261f;
-  --band-5: #6a1b9a;
+  --line: #c9a8cf;
+  /* hue-separated so the bands are told apart by colour, not just lightness */
+  --band-1: #8d4470;
+  --band-2: #0b6349;
+  --band-3: #984400;
+  --band-4: #c2101a;
+  --band-5: #5b1a9e;
   --crt: 0;
 }
 /* light theme drops the CRT effects: glow, scanlines, vignette, flicker */
@@ -102,6 +105,7 @@ body::after {
 }
 
 #app {
+  background: var(--bg);
   max-width: 480px;         /* phone-first; caps + centers on desktop */
   margin: 0 auto;
   height: 100%;
@@ -113,6 +117,7 @@ body::after {
 }
 .term-header, .search, .tabs { flex: 0 0 auto; }
 main.scroll {
+  background: var(--bg);
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -147,6 +152,18 @@ main.scroll {
   text-overflow: ellipsis;
 }
 .term-header .sub b { color: var(--fg); font-weight: 400; }
+
+/* [hidden] must win over any display rule below */
+[hidden] { display: none !important; }
+
+.set-block { margin-top: 18px; }
+
+.flower {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10000;
+  will-change: transform, opacity;
+}
 
 .hdr-btns { display: flex; gap: 6px; flex: none; }
 
@@ -257,7 +274,7 @@ main.scroll {
   align-items: baseline;
   gap: 10px;
   padding: 7px 8px;
-  border-bottom: 1px solid rgba(var(--accent-rgb), .22);
+  border-bottom: 1px solid var(--line);
   text-transform: uppercase;
   font-size: .82rem;
 }
@@ -317,7 +334,7 @@ main.scroll {
 /* --- day / category list --- */
 .cat-list { list-style: none; }
 
-.day { border-bottom: 1px solid rgba(var(--accent-rgb), .22); }
+.day { border-bottom: 1px solid var(--line); }
 
 .cat-item {
   display: flex;
