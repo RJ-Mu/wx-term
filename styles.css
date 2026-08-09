@@ -8,7 +8,46 @@
   --accent-rgb: 47, 255, 102;
   --glow: 0 0 4px rgba(var(--accent-rgb), .55), 0 0 11px rgba(var(--accent-rgb), .22);
   --mono: 'Courier New', 'Consolas', 'Lucida Console', ui-monospace, monospace;
+  /* escalating band colours, read by the graphs */
+  --band-1: #169c3c;
+  --band-2: #2fff66;
+  --band-3: #ffd23c;
+  --band-4: #ff5c4d;
+  --band-5: #c77dff;
+  --crt: 1;            /* 1 = scanlines/vignette/glow on */
 }
+
+/* --- light theme: pastel lavender, deep pink ink (all text >= WCAG AA) --- */
+html[data-theme="light"] {
+  --bg: #efe9fa;
+  --fg: #c1005f;
+  --fg-dim: #9b4a79;
+  --fg-bright: #8a0049;
+  --warn: #9a5b00;
+  --err: #c0261f;
+  --accent-rgb: 193, 0, 95;
+  --glow: none;
+  --band-1: #9b4a79;
+  --band-2: #c1005f;
+  --band-3: #9a5b00;
+  --band-4: #c0261f;
+  --band-5: #6a1b9a;
+  --crt: 0;
+}
+/* light theme drops the CRT effects: glow, scanlines, vignette, flicker */
+html[data-theme="light"] body { animation: none; text-shadow: none; }
+html[data-theme="light"] body::before,
+html[data-theme="light"] body::after { display: none; }
+html[data-theme="light"] .term-btn,
+html[data-theme="light"] .term-input,
+html[data-theme="light"] .cat-item { text-shadow: none; }
+html[data-theme="light"] .cursor { box-shadow: none; }
+html[data-theme="light"] .term-btn { border-color: var(--fg); }
+html[data-theme="light"] .term-input { border-color: var(--fg); }
+html[data-theme="light"] .msg-strip.warn,
+html[data-theme="light"] .msg-strip.err,
+html[data-theme="light"] .pollen-row .pr.hi,
+html[data-theme="light"] .pollen-row .pr.vh { text-shadow: none; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -110,6 +149,38 @@ main.scroll {
 .term-header .sub b { color: var(--fg); font-weight: 400; }
 
 .hdr-btns { display: flex; gap: 6px; flex: none; }
+
+.icon-btn {
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn svg { display: block; }
+
+/* --- settings page --- */
+.set-label {
+  color: var(--fg-dim);
+  font-size: .74rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  padding: 2px 2px 6px;
+}
+.set-note {
+  color: var(--fg-dim);
+  font-size: .68rem;
+  text-transform: uppercase;
+  padding: 12px 2px;
+}
+.cat-item .tick { color: var(--fg-bright); }
+.cat-item.sel { color: var(--fg-bright); border-left-color: var(--fg); }
+.swatch {
+  display: inline-block;
+  width: 13px; height: 13px;
+  border: 1px solid var(--fg-dim);
+  margin-left: 8px;
+  flex: none;
+}
 
 .cursor {
   display: inline-block;

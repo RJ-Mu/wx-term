@@ -8,6 +8,16 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="stylesheet" href="./styles.css">
+<script>
+  /* set theme before first paint to avoid a flash of the wrong colours */
+  try {
+    var t = localStorage.getItem("wx-theme");
+    if (t && t !== "dark") {
+      document.documentElement.setAttribute("data-theme", t);
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", "#efe9fa");
+    }
+  } catch (e) {}
+</script>
 <title>WX</title>
 </head>
 <body>
@@ -20,6 +30,13 @@
       <div class="hdr-btns">
         <button class="term-btn small" id="btn-locate">LOCATE</button>
         <button class="term-btn small" id="btn-search">SEARCH</button>
+        <button class="term-btn small icon-btn" id="btn-settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.08a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.08a1.7 1.7 0 0 0-1.52 1z"/>
+          </svg>
+        </button>
       </div>
     </div>
     <div class="sub" id="loc-line">NO LOCATION SET</div>
@@ -74,6 +91,13 @@
     <div class="prompt">&gt; POLLEN RADAR</div>
     <div class="pollen-radar" id="pollen-radar"></div>
     <div class="pollen-list" id="pollen-list"></div>
+  </div>
+
+  <div class="page" id="page-settings">
+    <div class="prompt">&gt; SETTINGS</div>
+    <div class="set-label">THEME</div>
+    <ul class="cat-list" id="theme-list"></ul>
+    <div class="set-note">THEME IS SAVED ON THIS DEVICE ONLY</div>
   </div>
 
   </main>

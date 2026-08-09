@@ -45,11 +45,36 @@
     if (v < b[2]) return { word: "HIGH", cls: "hi" };
     return { word: "VERY HIGH", cls: "vh" };
   }
+  /* ---------- theme palette (read from CSS variables) ---------- */
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function pal() {
+    return {
+      fg: cssVar("--fg") || "#2fff66",
+      dim: cssVar("--fg-dim") || "#169c3c",
+      bright: cssVar("--fg-bright") || "#9dffba",
+      rgb: cssVar("--accent-rgb") || "47, 255, 102",
+      bands: [
+        cssVar("--band-1") || "#169c3c",
+        cssVar("--band-2") || "#2fff66",
+        cssVar("--band-3") || "#ffd23c",
+        cssVar("--band-4") || "#ff5c4d",
+        cssVar("--band-5") || "#c77dff"
+      ],
+      crt: cssVar("--crt") !== "0"
+    };
+  }
+  function glowStyle(rgb, px) {
+    return pal().crt ? 'style="filter: drop-shadow(0 0 ' + px + "px rgba(" + rgb + ',.7))"' : "";
+  }
+
   function riskColor(v, b) {
-    if (v < b[0]) return "#169c3c";
-    if (v < b[1]) return "#2fff66";
-    if (v < b[2]) return "#ffd23c";
-    return "#ff5c4d";
+    var bands = pal().bands;
+    if (v < b[0]) return bands[0];
+    if (v < b[1]) return bands[1];
+    if (v < b[2]) return bands[2];
+    return bands[3];
   }
 
   /* ---------- msg strip (info / warn / err) ---------- */
@@ -84,6 +109,42 @@
   }
   function loadCache() {
     try { var r = localStorage.getItem(LS_CACHE); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+  }
+
+  /* ---------- theme ---------- */
+  var LS_THEME = "wx-theme";
+  var THEMES = [
+    { id: "dark",  label: "TERMINAL GREEN", swatch: "#2fff66", bg: "#050a05" },
+    { id: "light", label: "LAVENDER PINK",  swatch: "#c1005f", bg: "#efe9fa" }
+  ];
+  function currentTheme() {
+    try { return localStorage.getItem(LS_THEME) || "dark"; } catch (e) { return "dark"; }
+  }
+  function applyTheme(id, rerender) {
+    var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+    if (t.id === "dark") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t.id);
+    try { localStorage.setItem(LS_THEME, t.id); } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", t.bg);
+    renderThemeList();
+    // graphs bake colours into SVG, so redraw them on a theme change
+    if (rerender) { renderForecast(); renderRain(); renderUV(); renderPollen(); }
+  }
+  function renderThemeList() {
+    var el = $("theme-list");
+    if (!el) return;
+    var cur = currentTheme();
+    el.innerHTML = "";
+    THEMES.forEach(function (t) {
+      var li = document.createElement("li");
+      li.className = "cat-item" + (t.id === cur ? " sel" : "");
+      li.innerHTML = '<span class="dname">' + t.label + "</span>" +
+        (t.id === cur ? '<span class="tick">[ACTIVE]</span>' : "") +
+        '<span class="swatch" style="background:' + t.swatch + '"></span>';
+      li.addEventListener("click", function () { applyTheme(t.id, true); });
+      el.appendChild(li);
+    });
   }
 
   /* ---------- header ---------- */
@@ -310,7 +371,7 @@
           "<td>" + Math.round(h.temperature_2m[i]) + "\u00B0</td>" +
           (uv == null
             ? '<td class="dim">\u2013</td>'
-            : '<td style="color:' + UV_COLORS[uvBand(uv)] + '">' + Math.round(uv) + "</td>") +
+            : '<td style="color:' + uvColor(uv) + '">' + Math.round(uv) + "</td>") +
           '<td class="' + (precip > 0 ? "wet" : "") + '">' + (precip > 0 ? precip.toFixed(1) : "\u2013") + "</td>" +
           "<td>" + (prob == null ? "\u2013" : prob + "%") + "</td>" +
           "<td>" + Math.round(h.wind_speed_10m[i]) + "</td>" +
@@ -361,7 +422,8 @@
     var yMax = Math.max(1, Math.ceil(peak * 1.15));
 
     // P1 palette
-    var FG = "#2fff66", DIM = "#169c3c", BRIGHT = "#9dffba";
+    var P = pal();
+    var FG = P.fg, DIM = P.dim, BRIGHT = P.bright, RGB = P.rgb;
 
     function X(i) { return padL + (n <= 1 ? 0 : (i / (n - 1)) * plotW); }
     function Y(v) { return padT + plotH - (v / yMax) * plotH; }
@@ -401,9 +463,9 @@
         line += (m === 0 ? "M " : " L ") + px + " " + py;
       }
       area += " L " + X(n - 1) + " " + Y(0) + " Z";
-      s += '<path d="' + area + '" fill="rgba(47,255,102,.13)"/>';
+      s += '<path d="' + area + '" fill="rgba(' + RGB + ',.13)"/>';
       s += '<path d="' + line + '" fill="none" stroke="' + FG + '" stroke-width="2.5" ' +
-        'style="filter: drop-shadow(0 0 4px rgba(47,255,102,.7))"/>';
+        glowStyle(RGB, 4) + "/>";
     }
 
     if (peak > 0 && peakIdx >= 0) {
@@ -457,7 +519,8 @@
       return;
     }
 
-    var FG = "#2fff66", DIM = "#169c3c";
+    var P = pal();
+    var FG = P.fg, DIM = P.dim, RGB = P.rgb;
     var W = 320, H = 300, cx = W / 2, cy = 150, R = 96, N = POLLEN.length;
     function ang(i) { return -Math.PI / 2 + i * 2 * Math.PI / N; }
     function pt(i, frac) { var a = ang(i); return [cx + Math.cos(a) * R * frac, cy + Math.sin(a) * R * frac]; }
@@ -496,8 +559,8 @@
       poly += (d ? "L" : "M") + dp[0].toFixed(1) + " " + dp[1].toFixed(1) + " ";
     }
     poly += "Z";
-    s += '<path d="' + poly + '" fill="rgba(47,255,102,.16)" stroke="' + FG +
-      '" stroke-width="2" style="filter: drop-shadow(0 0 4px rgba(47,255,102,.7))"/>';
+    s += '<path d="' + poly + '" fill="rgba(' + RGB + ',.16)" stroke="' + FG +
+      '" stroke-width="2" ' + glowStyle(RGB, 4) + "/>";
 
     // risk-colored vertices
     for (var c = 0; c < N; c++) {
@@ -527,7 +590,7 @@
 
   /* ---------- uv page ---------- */
   var UV_THRESH = [3, 6, 8, 11];
-  var UV_COLORS = ["#169c3c", "#2fff66", "#ffd23c", "#ff5c4d", "#c77dff"];
+  function uvColor(v) { return pal().bands[uvBand(v)]; }
   var UV_NAMES = ["LOW", "MODERATE", "HIGH", "VERY HIGH", "EXTREME"];
   function uvBand(v) { if (v < 3) return 0; if (v < 6) return 1; if (v < 8) return 2; if (v < 11) return 3; return 4; }
 
@@ -562,7 +625,7 @@
     var W = 360, H = 300, padL = 22, padR = 10, padT = 14, padB = 30;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var yMax = Math.max(3, Math.ceil(peak) + 1);
-    var DIM = "#169c3c";
+    var DIM = pal().dim;
     function X(i) { return padL + (n <= 1 ? 0 : (i / (n - 1)) * plotW); }
     function Y(v) { return padT + plotH - (Math.min(v, yMax) / yMax) * plotH; }
 
@@ -572,7 +635,7 @@
     var glines = [0].concat(UV_THRESH.filter(function (t) { return t <= yMax; }));
     glines.forEach(function (t) {
       var yy = Y(t);
-      var col = t === 0 ? DIM : UV_COLORS[uvBand(t)];
+      var col = t === 0 ? DIM : uvColor(t);
       s += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy +
         '" stroke="' + col + '" stroke-width="1" opacity="' + (t === 0 ? 0.6 : 0.45) + '" ' +
         (t > 0 ? 'stroke-dasharray="2,4"' : "") + "/>";
@@ -597,7 +660,7 @@
 
     // color-shifting line: split each hour-segment at threshold crossings
     if (n > 1) {
-      s += '<g style="filter: drop-shadow(0 0 3px rgba(120,255,150,.35))">';
+      s += pal().crt ? '<g style="filter: drop-shadow(0 0 3px rgba(' + pal().rgb + ',.35))">' : "<g>";
       for (var m = 0; m < n - 1; m++) {
         var vA = vals[m], vB = vals[m + 1], xA = X(m), xB = X(m + 1);
         var ts = [0, 1];
@@ -610,7 +673,7 @@
         ts.sort(function (a, b) { return a - b; });
         for (var q = 0; q < ts.length - 1; q++) {
           var t0 = ts[q], t1 = ts[q + 1];
-          var col = UV_COLORS[uvBand(vA + (vB - vA) * ((t0 + t1) / 2))];
+          var col = uvColor(vA + (vB - vA) * ((t0 + t1) / 2));
           var x0 = xA + (xB - xA) * t0, y0 = Y(vA + (vB - vA) * t0);
           var x1 = xA + (xB - xA) * t1, y1 = Y(vA + (vB - vA) * t1);
           s += '<line x1="' + x0.toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + x1.toFixed(1) +
@@ -622,7 +685,7 @@
 
     if (peak > 0 && peakIdx >= 0) {
       s += '<circle cx="' + X(peakIdx).toFixed(1) + '" cy="' + Y(peak).toFixed(1) +
-        '" r="3.5" fill="' + UV_COLORS[uvBand(peak)] + '"/>';
+        '" r="3.5" fill="' + uvColor(peak) + '"/>';
     }
     s += "</svg>";
     box.innerHTML = s;
@@ -647,11 +710,16 @@
 
   /* ---------- tabs + buttons ---------- */
   function showPage(which) {
-    ["forecast", "rain", "uv", "pollen"].forEach(function (p) {
+    ["forecast", "rain", "uv", "pollen", "settings"].forEach(function (p) {
       $("page-" + p).classList.toggle("on", which === p);
-      $("tab-" + p).classList.toggle("on", which === p);
+      var t = document.getElementById("tab-" + p);   // settings has no tab
+      if (t) t.classList.toggle("on", which === p);
     });
+    $("btn-settings").classList.toggle("on", which === "settings");
   }
+  $("btn-settings").addEventListener("click", function () {
+    showPage(document.getElementById("page-settings").classList.contains("on") ? "forecast" : "settings");
+  });
   $("msg").addEventListener("click", function () { msg(""); });
   $("tab-forecast").addEventListener("click", function () { showPage("forecast"); });
   $("tab-rain").addEventListener("click", function () { showPage("rain"); });
@@ -682,6 +750,7 @@
   $("msg").addEventListener("click", function () { msg(""); });
 
   /* ---------- boot ---------- */
+  renderThemeList();
   var saved = loadLoc();
   if (saved) {
     state.loc = saved;
