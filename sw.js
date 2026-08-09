@@ -1,4 +1,4 @@
-var CACHE = "wx-v7";
+var CACHE = "wx-v8";
 var ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./apple-touch-icon.png"

@@ -345,6 +345,7 @@ main.scroll {
   padding: 8px;
   cursor: pointer;
   text-transform: uppercase;
+  border: 0;                          /* buttons keep a dark UA border otherwise */
   border-left: 2px solid transparent;
   background: transparent;
   color: var(--fg);
