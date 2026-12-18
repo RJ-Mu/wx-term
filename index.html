@@ -7,119 +7,42 @@
 <link rel="manifest" href="./manifest.webmanifest" id="lnk-manifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" id="lnk-apple">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" id="lnk-icon">
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=10">
 <script>
-  /* set theme before first paint to avoid a flash of the wrong colours */
+  /* set the saved theme before first paint to avoid a flash of the wrong colours */
   try {
     var t = localStorage.getItem("wx-theme");
-    if (t && t !== "dark") {
+    var m = { light: ["#e6dcf7", "lavender", "-lav"], multi: ["#0a0d14", "multi", "-multi"] }[t];
+    if (m) {
       document.documentElement.setAttribute("data-theme", t);
-      document.querySelector('meta[name="theme-color"]').setAttribute("content", "#e6dcf7");
-      document.getElementById("lnk-manifest").setAttribute("href", "./manifest-lavender.webmanifest");
-      document.getElementById("lnk-apple").setAttribute("href", "./apple-touch-icon-lav.png");
-      document.getElementById("lnk-icon").setAttribute("href", "./icon-192-lav.png");
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", m[0]);
+      document.getElementById("lnk-manifest").setAttribute("href", "./manifest-" + m[1] + ".webmanifest");
+      document.getElementById("lnk-apple").setAttribute("href", "./apple-touch-icon" + m[2] + ".png");
+      document.getElementById("lnk-icon").setAttribute("href", "./icon-192" + m[2] + ".png");
     }
   } catch (e) {}
 </script>
 <title>WX</title>
 </head>
 <body>
-
 <div id="app">
-
-  <header class="term-header">
-    <div class="hrow">
-      <h1>WX<span class="cursor"></span></h1>
-      <div class="hdr-btns">
-        <button class="term-btn small" id="btn-locate">LOCATE</button>
-        <button class="term-btn small" id="btn-search">SEARCH</button>
-        <button class="term-btn small icon-btn" id="btn-settings" aria-label="Settings" title="Settings">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none"
-               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3.2"/>
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.08a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.08a1.7 1.7 0 0 0-1.52 1z"/>
-          </svg>
-        </button>
-      </div>
+  <header class="top">
+    <button class="logo" id="btn-home" aria-label="WX, today">WX<span class="cursor"></span></button>
+    <div class="top-btns">
+      <button id="btn-locate">LOCATE</button>
+      <button id="btn-search">SEARCH</button>
+      <button id="btn-settings" class="sq" aria-label="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h10M19 18h2"/><circle cx="15" cy="6" r="2.6"/><circle cx="9" cy="12" r="2.6"/><circle cx="16" cy="18" r="2.6"/></svg>
+      </button>
     </div>
-    <div class="sub" id="loc-line">NO LOCATION SET</div>
   </header>
-
-  <div class="search" id="search-panel">
-    <div class="search-row">
-      <input type="search" class="term-input" id="search-input" placeholder="CITY NAME..." autocomplete="off">
-      <button class="term-btn" id="btn-go">GO</button>
-    </div>
-    <ul class="cat-list search-results" id="search-results"></ul>
-  </div>
-
-  <div class="tabs">
-    <button class="term-btn on" id="tab-forecast">FORECAST</button>
-    <button class="term-btn" id="tab-rain">RAIN</button>
-    <button class="term-btn" id="tab-uv">UV</button>
-    <button class="term-btn" id="tab-pollen">POLLEN</button>
-  </div>
-
-  <main class="scroll">
-
-  <div class="page on" id="page-forecast">
-    <div class="prompt" id="fc-prompt">&gt; 14-DAY FORECAST</div>
-    <ul class="cat-list" id="days"></ul>
-  </div>
-
-  <div class="page" id="page-rain">
-    <div class="prompt">&gt; EXPECTED PRECIPITATION [MM/H]</div>
-    <div class="range-btns">
-      <button class="term-btn small" id="rng-3">3H</button>
-      <button class="term-btn small" id="rng-8">8H</button>
-      <button class="term-btn small on" id="rng-24">24H</button>
-      <button class="term-btn small" id="rng-48">48H</button>
-    </div>
-    <div class="rain-chart" id="rain-chart"></div>
-    <div class="rain-total" id="rain-total"></div>
-  </div>
-
-  <div class="page" id="page-uv">
-    <div class="prompt">&gt; UV INDEX</div>
-    <div class="range-btns">
-      <button class="term-btn small on" id="uvr-24">24H</button>
-      <button class="term-btn small" id="uvr-48">48H</button>
-      <button class="term-btn small" id="uvr-168">7D</button>
-    </div>
-    <div class="rain-chart" id="uv-chart"></div>
-    <div class="rain-total" id="uv-total"></div>
-  </div>
-
-  <div class="page" id="page-pollen">
-    <div class="prompt">&gt; POLLEN RADAR</div>
-    <div class="pollen-radar" id="pollen-radar"></div>
-    <div class="pollen-list" id="pollen-list"></div>
-  </div>
-
-  <div class="page" id="page-settings">
-    <div class="prompt">&gt; SETTINGS</div>
-    <div class="set-label">THEME</div>
-    <ul class="cat-list" id="theme-list"></ul>
-    <div class="set-block" id="flower-block" hidden>
-      <div class="set-label">FLOWERS</div>
-      <ul class="cat-list" id="flower-list"></ul>
-      <div class="set-note">BURSTS OF PINK FLOWERS WHEN YOU TAP. LAVENDER THEME ONLY.</div>
-    </div>
-    <div class="set-note">THEME IS SAVED ON THIS DEVICE ONLY. THE APP ICON MATCHES THE THEME &mdash; TO CHANGE AN ALREADY-INSTALLED ICON, REMOVE WX FROM THE HOME SCREEN AND ADD IT AGAIN.</div>
-  </div>
-
-  </main>
-
-  <div class="msg-strip" id="msg"></div>
-
+  <main id="view"></main>
+  <button class="msg" id="msg" role="status" hidden></button>
 </div>
-
-<script src="./app.js"></script>
+<script src="./app.js?v=10"></script>
 <script>
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js");
-    });
+    window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js"); });
   }
 </script>
 </body>

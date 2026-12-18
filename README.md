@@ -1,11 +1,15 @@
 # WX
 
-Terminal-style hourly weather PWA. Green phosphor CRT aesthetic, matched to P1.
-Data: Open-Meteo (free, no API key). No build step — plain static files at repo root.
+Visual, terminal-style weather PWA. No build step, no keys: plain static files at the repo root, served by GitHub Pages.
 
-- FORECAST: 7-day list; tap a day to drop down its hourly table
-  (hour, temp, rain mm, rain %, wind, condition). Today open by default.
-- RAIN: precipitation graph, time (X) vs mm/h (Y), 48h / 7-day toggle.
-- Location: geolocation -> saved fallback -> city search.
-- Offline: app shell cached by service worker; last forecast cached and
-  shown with a staleness warning in the status strip.
+- **Today**: temperature, sun, rain for the next 2 hours, the coming 10 hours, the next 6 days, UV and pollen on one screen.
+- **Pages**: 14 days (each opens to hours), rain (2/8/24/48 h), UV, pollen, saved places, settings.
+- **Data**: [Buienradar](https://www.buienradar.nl) for rain in the next 2 hours where it has coverage, [Open-Meteo](https://open-meteo.com) for everything else, BigDataCloud for the name of your location.
+- **Themes**: Terminal green (default), Lavender pink, Multi-colour. Each has its own icon set and manifest.
+
+## Releasing
+Bump the version in two files: `V` in `sw.js`, and both `?v=` in `index.html`.
+
+## Saved on the device (localStorage)
+`wx-places`, `wx-active`, `wx-data` (last weather, for offline), `wx-theme`, `wx-flowers`, `wx-text`.
+`wx-loc` is the single location of versions up to 9; it is read once to carry that place over.
